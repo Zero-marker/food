@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>食品溯源查询</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+            max-width: 600px;
+            margin: 0 auto;
+            color: #333;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            color: #2d8cf0;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #2d8cf0;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .info-item {
+            display: flex;
+            margin-bottom: 12px;
+            font-size: 15px;
+        }
+
+        .info-label {
+            width: 100px;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .info-value {
+            flex: 1;
+            color: #333;
+        }
+
+        /* 物流时间轴样式 */
+        .timeline {
+            position: relative;
+            padding-left: 25px;
+        }
+
+        .timeline::before {
+            content: "";
+            position: absolute;
+            left: 6px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #2d8cf0;
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 15px;
+        }
+
+        .timeline-item::before {
+            content: "";
+            position: absolute;
+            left: -21px;
+            top: 4px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #2d8cf0;
+        }
+
+        .time {
+            font-size: 13px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        .status {
+            font-size: 15px;
+            color: #333;
+        }
+
+        /* 结论样式 */
+        .conclusion {
+            font-size: 16px;
+            font-weight: bold;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .success {
+            background-color: #e6f7f0;
+            color: #00b42a;
+            border: 1px solid #b6ebd2;
+        }
+
+        .error {
+            background-color: #fff2f0;
+            color: #f53f3f;
+            border: 1px solid #ffccc7;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>食品安全溯源系统</h1>
+        <p>扫码查询 · 安全透明 · 全程可追溯</p>
+    </div>
+
+    <div id="app"></div>
+
+    <script>
+        // 获取URL中的id参数
+        function getProductId() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('id');
+        }
+
+        // 加载产品数据并渲染页面
+        async function loadProductData() {
+            const app = document.getElementById('app');
+            const productId = getProductId();
+
+            // 无ID时提示
+            if (!productId) {
+                app.innerHTML = '<div class="empty">请扫描正确的产品溯源二维码</div>';
+                return;
+            }
+
+            try {
+                // 读取json数据
+                const response = await fetch('products.json');
+                const products = await response.json();
+                // 根据ID查找产品
+                const product = products.find(item => item.id == productId);
+
+                if (!product) {
+                    app.innerHTML = '<div class="empty">未查询到该产品信息</div>';
+                    return;
+                }
+
+                // 渲染产品信息
+                app.innerHTML = `
+                    <!-- 基本信息 -->
+                    <div class="card">
+                        <div class="card-title">产品基本信息</div>
+                        <div class="info-item">
+                            <div class="info-label">食品名称：</div>
+                            <div class="info-value">${product.name}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">产品编号：</div>
+                            <div class="info-value">${product.code}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">批次号：</div>
+                            <div class="info-value">${product.batch}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">产地：</div>
+                            <div class="info-value">${product.origin}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">生产日期：</div>
+                            <div class="info-value">${product.produceDate}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">检测结果：</div>
+                            <div class="info-value">${product.testResult}</div>
+                        </div>
+                    </div>
+
+                    <!-- 物流信息 -->
+                    <div class="card">
+                        <div class="card-title">物流追踪信息</div>
+                        <div class="timeline">
+                            ${product.logistics.map(item => `
+                                <div class="timeline-item">
+                                    <div class="time">${item.time}</div>
+                                    <div class="status">${item.status}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+
+                    <!-- 溯源结论 -->
+                    <div class="conclusion ${product.conclusion.includes('合格') ? 'success' : 'error'}">
+                        ${product.conclusion}
+                    </div>
+                `;
+
+            } catch (err) {
+                app.innerHTML = '<div class="empty">数据加载失败，请稍后重试</div>';
+                console.error(err);
+            }
+        }
+
+        // 页面加载完成后执行
+        window.onload = loadProductData;
+    </script>
+</body>
+</html>
